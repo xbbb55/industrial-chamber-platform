@@ -5,6 +5,7 @@ from PyInstaller.utils.hooks import collect_submodules
 
 ROOT = Path(SPECPATH).parent
 hiddenimports = collect_submodules("device_edge") + collect_submodules("backend")
+hiddenimports += collect_submodules("mysql.connector.locales")
 hiddenimports += [
     "mysql.connector.plugins.mysql_native_password",
     "mysql.connector.plugins.mysql_clear_password",

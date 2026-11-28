@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, ipcMain, session } = require("electron");
+const { app, BrowserWindow, dialog, ipcMain, screen, session } = require("electron");
 const { spawn } = require("child_process");
 const net = require("net");
 const fs = require("fs");
@@ -107,11 +107,16 @@ async function createWindow() {
   startBackend(configPath, port);
   await waitForBackend(port);
   session.defaultSession.setPermissionRequestHandler((_webContents, _permission, callback) => callback(false));
+  const { x: areaX, y: areaY, width: areaWidth, height: areaHeight } = screen.getPrimaryDisplay().workArea;
+  const width = Math.min(1280, areaWidth);
+  const height = Math.min(960, areaHeight);
   mainWindow = new BrowserWindow({
-    width: 1440,
-    height: 920,
-    minWidth: 1100,
-    minHeight: 720,
+    x: areaX + Math.floor((areaWidth - width) / 2),
+    y: areaY + Math.floor((areaHeight - height) / 2),
+    width,
+    height,
+    minWidth: Math.min(1100, areaWidth),
+    minHeight: Math.min(720, areaHeight),
     show: false,
     frame: false,
     transparent: true,

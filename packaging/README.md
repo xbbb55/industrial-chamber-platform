@@ -26,6 +26,8 @@ artifacts/Industrial-Chamber-Platform-win-x64-portable.zip
 3. 通过系统环境变量提供 `MYSQL_PWD`，或按现有部署规范注入配置指定的密码环境变量。
 4. 先启动 C++ 应用层，使 `BE_W` 和 `BE_R` 共享内存可用；`FE_W` 由 `device_edge` 创建。
 
+也可以在解压后的程序根目录运行 `Install-MySqlConnection.ps1`。脚本会交互收集 MySQL 参数和密码，通过随包后端执行 `SELECT 1` 验证账号可连接指定数据库，成功后写入程序配置和当前 Windows 用户的密码环境变量，并启动桌面程序。该脚本只验证数据库连通性，不会创建业务表；用户名和密码环境变量存于当前 Windows 用户配置中，请限制该账户访问权限。
+
 Electron 只监听 `127.0.0.1`，窗口关闭时会停止本地 `device_edge` 子进程。日志写入 Electron 用户数据目录下的 `logs` 文件夹。
 
 ## 部署版本与 profile

@@ -22,5 +22,6 @@ Copy-Item (Join-Path $root "package.json") (Join-Path $appSource "package.json")
 if ($LASTEXITCODE -ne 0) { throw "asar pack failed with exit code $LASTEXITCODE" }
 Copy-Item $backendDist (Join-Path $stage "resources\device_edge") -Recurse -Force
 Copy-Item (Join-Path $PSScriptRoot "device-edge.config.sample.json") (Join-Path $stage "resources\device-edge.config.sample.json") -Force
+Copy-Item (Join-Path $PSScriptRoot "Install-MySqlConnection.ps1") $stage -Force
 Compress-Archive -Path (Join-Path $stage "*") -DestinationPath $zip -CompressionLevel Optimal
 Write-Output "portable package: $zip"

@@ -1,4 +1,5 @@
 import argparse
+import os
 from pathlib import Path
 
 from .config import copy_example_config, load_config
@@ -26,9 +27,42 @@ def init_config(target: str) -> None:
     print(f"created config: {target_path}")
 
 
+def check_database(config_path: str) -> None:
+    config = load_config(config_path)
+    password = os.environ.get(config.database_password_env)
+    if password is None:
+        raise RuntimeError(f"未设置数据库密码环境变量：{config.database_password_env}")
+    try:
+        import mysql.connector
+    except ImportError as exc:
+        raise RuntimeError("未安装 MySQL Python 驱动") from exc
+
+    try:
+        connection = mysql.connector.connect(
+            host=config.database_host,
+            port=config.database_port,
+            database=config.database_name,
+            user=config.database_user,
+            password=password,
+            connection_timeout=8,
+            use_pure=True,
+        )
+        try:
+            cursor = connection.cursor()
+            cursor.execute("SELECT 1")
+            if cursor.fetchone() != (1,):
+                raise RuntimeError("MySQL 已连接，但 SELECT 1 校验未通过")
+            cursor.close()
+        finally:
+            connection.close()
+    except mysql.connector.Error as exc:
+        raise RuntimeError(f"MySQL 连接失败：{exc}") from None
+    print(f"MySQL connection OK: {config.database_user}@{config.database_host}:{config.database_port}/{config.database_name}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Industrial chamber device-edge agent.")
-    parser.add_argument("command", choices=["init-config", "serve"])
+    parser.add_argument("command", choices=["init-config", "check-db", "serve"])
     parser.add_argument("--config", default="device-edge.config.json")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8765)
@@ -36,6 +70,11 @@ def main() -> None:
 
     if args.command == "init-config":
         init_config(args.config)
+    elif args.command == "check-db":
+        try:
+            check_database(args.config)
+        except Exception as exc:
+            parser.exit(2, f"MySQL connection check failed: {exc}\n")
     elif args.command == "serve":
         run_service(args.config, args.host, args.port)
 
