@@ -63,10 +63,6 @@
       <AppIcon class="overview-enter-icon" name="chevronRight" :size="18" />
     </button>
 
-    <div v-if="!devices.length" class="overview-empty">
-      <strong>等待设备数据</strong>
-      <span>共享内存有数据写入后，这里会自动显示每台试验箱的状态。</span>
-    </div>
   </div>
 </template>
 
