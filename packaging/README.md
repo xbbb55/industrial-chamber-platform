@@ -30,6 +30,26 @@ artifacts/Industrial-Chamber-Platform-win-x64-portable.zip
 
 Electron 只监听 `127.0.0.1`，窗口关闭时会停止本地 `device_edge` 子进程。日志写入 Electron 用户数据目录下的 `logs` 文件夹。
 
+## 启动动画开关
+
+桌面端启动时会在主窗口内播放一次品牌扫入动画（约 2.5 秒），结束后进入登录页。开关优先级：环境变量 > 用户目录配置文件 > 系统默认。
+
+- 配置文件：`%APPDATA%\industrial-chamber-platform-desktop\desktop-preferences.json`，首次启动自动生成：
+
+  ```json
+  { "introMotion": "auto" }
+  ```
+
+- 环境变量：`ICP_INTRO_MOTION`（优先级更高，便于临时覆盖）
+
+| 取值 | 行为 |
+| --- | --- |
+| `auto` | 跟随 Windows「动画效果」设置；系统关闭动画时直接显示完成态（默认） |
+| `force` | 忽略系统设置，始终播放动画 |
+| `off` | 跳过动画，仅短暂显示品牌静态图后进入登录页 |
+
+修改后重启程序生效。
+
 ## 部署版本与 profile
 
 两个交付物对应两个部署版本，profile 由交付物固定，不交给现场临场切换：

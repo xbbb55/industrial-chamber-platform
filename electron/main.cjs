@@ -30,6 +30,10 @@ let mainWindow = null;
 // frameless window loses its resizable style, so the design minimum is kept here
 // and restored before every programmatic resize.
 const designMinimum = { width: 1100, height: 720 };
+// Startup motion policy: auto follows the OS preference, force always plays the
+// intro, off shows the finished mark immediately.
+const INTRO_MOTIONS = new Set(["auto", "force", "off"]);
+const INTRO_FALLBACK_MS = 900;
 
 function resourcePath(...parts) {
   return path.join(app.isPackaged ? process.resourcesPath : path.resolve(__dirname, ".."), ...parts);
@@ -45,7 +49,30 @@ function ensureRuntimeFiles() {
   if (!fs.existsSync(configPath)) {
     fs.copyFileSync(resourcePath("device-edge.config.sample.json"), configPath);
   }
+  const preferencesPath = runtimePath("desktop-preferences.json");
+  if (!fs.existsSync(preferencesPath)) {
+    fs.writeFileSync(
+      preferencesPath,
+      JSON.stringify({ introMotion: "auto" }, null, 2) + "\n",
+      "utf8",
+    );
+  }
   return configPath;
+}
+
+function readIntroMotion() {
+  const fromEnv = String(process.env.ICP_INTRO_MOTION || "").trim().toLowerCase();
+  if (INTRO_MOTIONS.has(fromEnv)) return fromEnv;
+  try {
+    // Editors on Windows often add a BOM; strip it before parsing.
+    const raw = fs.readFileSync(runtimePath("desktop-preferences.json"), "utf8").replace(/^\uFEFF/, "");
+    const preferences = JSON.parse(raw);
+    const value = String(preferences.introMotion || "").trim().toLowerCase();
+    if (INTRO_MOTIONS.has(value)) return value;
+  } catch {
+    // A missing or malformed preferences file falls back to the OS default.
+  }
+  return "auto";
 }
 
 function findAvailablePort() {
@@ -109,8 +136,14 @@ async function waitForBackend(port) {
 async function createWindow() {
   const port = await findAvailablePort();
   const configPath = ensureRuntimeFiles();
+  const introMotion = readIntroMotion();
   startBackend(configPath, port);
-  await waitForBackend(port);
+  // The backend warms up in parallel with the intro animation instead of
+  // blocking the first paint of the window.
+  const backendReady = waitForBackend(port);
+  backendReady.catch(() => {});
+  let backendIsReady = false;
+  backendReady.then(() => { backendIsReady = true; }).catch(() => {});
   session.defaultSession.setPermissionRequestHandler((_webContents, _permission, callback) => callback(false));
   const { x: areaX, y: areaY, width: areaWidth, height: areaHeight } = screen.getPrimaryDisplay().workArea;
   designMinimum.width = Math.min(designMinimum.width, areaWidth);
@@ -149,10 +182,26 @@ async function createWindow() {
     mainWindow?.webContents.send("window:fullscreen-changed", false);
   });
   const readyToShow = new Promise((resolve) => mainWindow.once("ready-to-show", resolve));
-  await mainWindow.loadURL(`http://${HOST}:${port}/`);
-  await mainWindow.webContents.insertCSS(DESKTOP_WINDOW_CSS);
+  await mainWindow.loadFile(path.join(__dirname, "intro.html"), { query: { motion: introMotion } });
   await readyToShow;
   mainWindow.show();
+  // Start the sweep only once the window is on screen, never during page load.
+  mainWindow.webContents
+    .executeJavaScript('document.documentElement.classList.add("is-ready")')
+    .catch(() => {});
+  const reported = Number(
+    await mainWindow.webContents.executeJavaScript("window.introDuration").catch(() => INTRO_FALLBACK_MS),
+  );
+  const introDuration = Number.isFinite(reported) && reported > 0 ? reported : INTRO_FALLBACK_MS;
+  await new Promise((resolve) => setTimeout(resolve, introDuration));
+  if (!backendIsReady) {
+    await mainWindow.webContents
+      .executeJavaScript('document.documentElement.classList.add("is-waiting")')
+      .catch(() => {});
+    await backendReady;
+  }
+  await mainWindow.loadURL(`http://${HOST}:${port}/`);
+  await mainWindow.webContents.insertCSS(DESKTOP_WINDOW_CSS);
 }
 
 ipcMain.handle("window:minimize", (event) => {

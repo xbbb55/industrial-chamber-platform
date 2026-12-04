@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>Industrial Chamber Platform</title>
+<style>
+  :root { color-scheme: light; }
+  html, body { height: 100%; margin: 0; overflow: hidden; background: transparent; }
+  body {
+    font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  /* The intro fills the application window itself, so the shell keeps the same
+     20px radius and surface as the workspace that replaces it. */
+  .shell {
+    position: relative;
+    display: grid;
+    place-items: center;
+    height: 100%;
+    overflow: hidden;
+    border: 1px solid rgba(120, 132, 142, .28);
+    border-radius: 20px;
+    background: linear-gradient(180deg, #f7f9fa 0%, #e9eef1 100%);
+    opacity: 0;
+  }
+
+  html[data-motion="on"].is-ready .shell {
+    animation: shell-in 200ms ease-out forwards;
+  }
+
+  html[data-motion="off"] .shell,
+  html[data-motion="on"].is-ready.is-booted .shell {
+    opacity: 1;
+  }
+
+  .stage {
+    display: block;
+    width: min(46vw, 420px);
+    height: auto;
+  }
+
+  .brush {
+    stroke: #fff;
+    stroke-width: 260;
+    stroke-linecap: round;
+    fill: none;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+
+  html[data-motion="on"].is-ready .brush {
+    animation: draw 2000ms cubic-bezier(.5, .05, .3, 1) 200ms forwards;
+  }
+
+  html[data-motion="off"] .brush {
+    stroke-dashoffset: 0;
+  }
+
+  /* Only shown when the backend is still starting after the animation ends. */
+  .waiting {
+    position: absolute;
+    left: 50%;
+    bottom: 16%;
+    width: 140px;
+    height: 2px;
+    overflow: hidden;
+    border-radius: 2px;
+    background: rgba(98, 108, 118, .16);
+    opacity: 0;
+    transform: translateX(-50%);
+    transition: opacity .2s ease;
+  }
+
+  html.is-waiting .waiting {
+    opacity: 1;
+  }
+
+  .waiting span {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 40%;
+    border-radius: 2px;
+    background: linear-gradient(90deg, rgba(38, 58, 155, 0), #263a9b);
+    animation: slide 1400ms cubic-bezier(.4, .1, .3, 1) infinite;
+  }
+
+  @keyframes shell-in {
+    to { opacity: 1; }
+  }
+
+  @keyframes draw {
+    to { stroke-dashoffset: 0; }
+  }
+
+  @keyframes slide {
+    0% { transform: translateX(-110%); }
+    100% { transform: translateX(320%); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .waiting span { animation: none; transform: translateX(90%); }
+  }
+</style>
+</head>
+<body>
+  <main class="shell">
+    <svg class="stage" viewBox="0 0 460 286" role="img" aria-label="HARDY 哈丁环境">
+      <defs>
+        <filter id="soft-edge" filterUnits="userSpaceOnUse" x="-220" y="-180" width="940" height="660">
+          <feGaussianBlur stdDeviation="14" />
+        </filter>
+        <mask id="brush-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="460" height="286">
+          <path
+            class="brush"
+            d="M -70 150 C 40 128, 120 162, 230 144 S 360 124, 530 140"
+            pathLength="1"
+            filter="url(#soft-edge)"
+          />
+        </mask>
+      </defs>
+      <image
+        href="hardy-logo.png"
+        x="30"
+        y="19"
+        width="400"
+        height="248"
+        preserveAspectRatio="xMidYMid meet"
+        mask="url(#brush-mask)"
+        draggable="false"
+      />
+    </svg>
+    <div class="waiting" aria-hidden="true"><span></span></div>
+  </main>
+  <script>
+    // Motion policy comes from the main process (?motion=auto|force|off):
+    // auto follows the OS "animation effects" preference, force always plays,
+    // off skips straight to the finished mark.
+    const mode = new URLSearchParams(location.search).get("motion") || "auto";
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const animate = mode === "force" ? true : mode === "off" ? false : !reduce;
+    document.documentElement.dataset.motion = animate ? "on" : "off";
+    window.introDuration = animate ? 2500 : 700;
+  </script>
+</body>
+</html>
