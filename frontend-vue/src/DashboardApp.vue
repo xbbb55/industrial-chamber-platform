@@ -13,6 +13,8 @@
           :data-motion-key="item.key"
           :class="{ active: activeSidebarKey === item.key }"
           :aria-current="activeSidebarKey === item.key ? 'page' : undefined"
+          :aria-label="item.label"
+          :title="item.label"
           type="button"
           @click="handleSidebarSelect(item)"
         >
@@ -131,13 +133,13 @@
             <div class="panel-title">
               <h3>设备状态与环境数据</h3>
               <div class="panel-actions">
-                <span class="live-pill"><i></i>实时数据流</span>
                 <div ref="displayModeNav" class="view-toggle motion-nav" :class="{ 'motion-ready': displayModeIndicator }" aria-label="切换设备展示形式">
                   <span v-if="displayModeIndicator" class="motion-selection" :style="displayModeIndicator" aria-hidden="true"></span>
                   <button
                     type="button"
                     data-motion-key="list"
                     :class="{ active: deviceDisplayMode === 'list' }"
+                    :aria-pressed="deviceDisplayMode === 'list'"
                     @click="deviceDisplayMode = 'list'"
                   >
                     列表
@@ -146,6 +148,7 @@
                     type="button"
                     data-motion-key="card"
                     :class="{ active: deviceDisplayMode === 'card' }"
+                    :aria-pressed="deviceDisplayMode === 'card'"
                     @click="deviceDisplayMode = 'card'"
                   >
                     卡片
@@ -154,8 +157,9 @@
               </div>
             </div>
             <Transition name="settings-tab" mode="out-in" @before-leave="prepareWorkspaceLeave">
+            <div v-if="!devices.length" key="empty" class="overview-empty" role="status"><strong>等待设备数据</strong></div>
             <DeviceOverviewList
-              v-if="deviceDisplayMode === 'list'"
+              v-else-if="deviceDisplayMode === 'list'"
               key="list"
               :devices="devices"
               @select="openDeviceDetail"
@@ -293,7 +297,7 @@
                           {{ trendConnectionLabel }}
                         </span>
                       </div>
-                      <span>{{ selectedDevice?.name || selectedDevice?.device_id || '当前设备' }} · 最近 {{ trendWindowText }}</span>
+                      <span v-if="!trendWindowOptions.some(range => range.value === trendWindowMs)">{{ trendWindowText }}</span>
                     </div>
                     <div class="chart-legend" aria-label="曲线图例">
                       <button type="button" class="trend-series-toggle temperature" :class="{ disabled: !trendVisibleSeries.temperature }" :aria-pressed="trendVisibleSeries.temperature" @click="toggleTrendSeries('temperature')">
@@ -308,20 +312,31 @@
                     <div class="trend-range-control" role="group" aria-label="时间窗口">
                       <button v-for="range in trendWindowOptions" :key="range.value" type="button" :class="{ active: trendWindowMs === range.value }" :aria-pressed="trendWindowMs === range.value" @click="selectTrendWindow(range.value)">{{ range.label }}</button>
                     </div>
-                    <button v-if="!trendIsLive" type="button" class="trend-live-button" @click="returnTrendToLive"><AppIcon name="activity" :size="15" />回到实时</button>
-                    <span v-else class="trend-live-indicator"><i></i>实时跟随</span>
+                    <button type="button" class="trend-live-button" :aria-disabled="trendIsLive" @click="returnTrendToLive"><AppIcon name="activity" :size="15" />{{ trendIsLive ? '实时跟随' : '回到实时' }}</button>
                     <span class="trend-toolbar-spacer"></span>
-                    <span class="trend-toolbar-label">时间轴</span>
-                    <button type="button" title="放大时间范围" aria-label="放大时间范围" @click="zoomTrend(0.72)"><AppIcon name="zoomIn" :size="16" /></button>
-                    <button type="button" title="缩小时间范围" aria-label="缩小时间范围" @click="zoomTrend(1.38)"><AppIcon name="zoomOut" :size="16" /></button>
-                    <span class="trend-toolbar-divider"></span>
-                    <span class="trend-toolbar-label">纵轴</span>
-                    <button type="button" title="放大纵轴范围" aria-label="放大纵轴范围" @click="zoomTrendY(0.78)"><AppIcon name="zoomIn" :size="16" /></button>
-                    <button type="button" title="缩小纵轴范围" aria-label="缩小纵轴范围" @click="zoomTrendY(1.28)"><AppIcon name="zoomOut" :size="16" /></button>
+                    <div class="trend-axis-control" role="group" aria-label="时间轴">
+                      <span class="trend-toolbar-label" aria-hidden="true">时间轴</span>
+                      <button type="button" title="查看较早采样" aria-label="查看较早采样" @click="shiftTrend(-0.5)"><AppIcon name="chevronLeft" :size="16" /></button>
+                      <button type="button" title="查看较晚采样" aria-label="查看较晚采样" :aria-disabled="trendIsLive" @click="shiftTrend(0.5)"><AppIcon name="chevronRight" :size="16" /></button>
+                      <button type="button" title="放大时间范围" aria-label="放大时间范围" @click="zoomTrend(0.72)"><AppIcon name="zoomIn" :size="16" /></button>
+                      <button type="button" title="缩小时间范围" aria-label="缩小时间范围" @click="zoomTrend(1.38)"><AppIcon name="zoomOut" :size="16" /></button>
+                    </div>
+                    <div class="trend-axis-control" role="group" aria-label="纵轴">
+                      <span class="trend-toolbar-label" aria-hidden="true">纵轴</span>
+                      <button type="button" title="放大纵轴范围" aria-label="放大纵轴范围" @click="zoomTrendY(0.78)"><AppIcon name="zoomIn" :size="16" /></button>
+                      <button type="button" title="缩小纵轴范围" aria-label="缩小纵轴范围" @click="zoomTrendY(1.28)"><AppIcon name="zoomOut" :size="16" /></button>
+                    </div>
                     <button type="button" title="复位曲线" aria-label="复位曲线" @click="resetTrendZoom"><AppIcon name="reset" :size="16" /></button>
                   </div>
                   <canvas ref="selectedTrendCanvas" width="1080" height="220" role="img" aria-label="温度和湿度实时趋势图" @pointerdown="handleTrendPointerDown" @pointermove="handleTrendPointerMove" @pointerup="handleTrendPointerUp" @pointercancel="handleTrendPointerUp" @pointerleave="handleTrendPointerLeave" @dblclick="resetTrendZoom"></canvas>
-                  <div class="trend-hint">悬停查看采样值 · 拖动查看历史 · 双击复位</div>
+                  <details class="chart-inspector">
+                    <summary>查看采样</summary>
+                    <label class="chart-inspector-control">
+                      <span>时间点</span>
+                      <input v-model.number="trendInspectPercent" type="range" min="0" max="100" step="1" :aria-valuetext="trendInspectedReading" @focus="setTrendInspectorFocus(true)" @blur="setTrendInspectorFocus(false)" @input="drawSelectedTrend" />
+                    </label>
+                    <output aria-live="off">{{ trendInspectedReading }}</output>
+                  </details>
                 </section>
 
                 <section v-if="false && visibleMonitorCards.includes('status')" class="monitor-card info-monitor-card">
@@ -363,7 +378,6 @@
                     <div class="trend-title-block">
                       <h3>用户事件</h3>
                     </div>
-                    <span class="event-count-caption">16 个事件通道</span>
                   </div>
                   <div class="event-grid">
                     <div v-for="event in eventMonitorCards" :key="event.key" class="event-item" :class="{ 'event-active': eventState(event.number) === 'ON' }">
@@ -441,20 +455,20 @@
                 </div>
 
                 <div v-else-if="operationTab === 'program'" class="program-settings">
-                  <div class="program-toolbar"><div><span class="setting-section-title inline"><span>程序模式</span><small>从数据库读取并维护试验程序</small></span></div><button class="secondary-action" type="button" @click="openProgramEditor()">＋ 新建程序</button></div>
+                  <div v-if="programs.length" class="program-toolbar"><div><span class="setting-section-title inline"><span>试验程序</span></span></div><button class="secondary-action" type="button" @click="openProgramEditor()">＋ 新建程序</button></div>
                   <div v-if="programs.length" class="program-workspace">
                     <div class="program-list">
                       <div class="program-list-header"><span>程序名</span><span>总运行时间</span><span>预览</span><span>维护</span><span>状态</span></div>
                       <article v-for="program in programs" :key="program.pro_no" class="program-card" :class="{ active: operationForm.programId === String(program.pro_no) }">
-                        <button class="program-card-select" type="button" @click="selectProgram(program.pro_no)"><strong>{{ program.name }}</strong></button>
+                        <button class="program-card-select" type="button" :aria-pressed="operationForm.programId === String(program.pro_no)" @click="selectProgram(program.pro_no)"><strong>{{ program.name }}</strong></button>
                         <span class="program-card-duration">{{ program.display_total_time == null ? '--' : formatDuration(program.display_total_time) }}</span>
                         <button class="program-preview-button" type="button" @click="openProgramPreview(program.pro_no)">预览</button>
                         <div class="program-card-actions"><button type="button" title="编辑程序" @click="openProgramEditor(program.pro_no)">编辑</button><button type="button" title="删除程序" @click="deleteProgram(program.pro_no)">删除</button></div>
-                        <span class="program-card-selection" :class="{ selected: operationForm.programId === String(program.pro_no) }">{{ operationForm.programId === String(program.pro_no) ? '已选中' : '未选中' }}</span>
+                        <span v-if="operationForm.programId === String(program.pro_no)" class="program-card-selection selected" aria-hidden="true">已选中</span>
                       </article>
                     </div>
                   </div>
-                  <section v-else class="program-empty-state"><strong>暂无程序组</strong><span>数据库中还没有程序，点击“新建程序”开始配置。</span><button class="primary-action" type="button" @click="openProgramEditor()">新建程序</button></section>
+                  <section v-else class="program-empty-state"><strong role="status">暂无程序</strong><button class="primary-action" type="button" @click="openProgramEditor()">新建程序</button></section>
                 </div>
 
                 <section v-else class="other-settings-section">
@@ -525,18 +539,11 @@
           </section>
 
           <section v-else-if="selectedDevice && selectedDeviceSection === 'parameters'" key="parameters" class="system-parameters">
-            <div class="parameter-page-heading">
-              <div>
-                <span>设备配置</span>
-                <h3>参数设置</h3>
-              </div>
-              <p>{{ selectedDevice.name || selectedDevice.device_id }}</p>
-            </div>
             <nav ref="parameterNav" class="operation-nav panel system-parameter-nav motion-nav" :class="{ 'motion-ready': parameterIndicator }" aria-label="系统参数分类">
               <span v-if="parameterIndicator" class="motion-selection" :style="parameterIndicator" aria-hidden="true"></span>
               <button v-for="item in parameterTabs" :key="item.key" :data-motion-key="item.key" type="button" :class="{ active: parameterTab === item.key }" :aria-current="parameterTab === item.key ? 'page' : undefined" @click="parameterTab = item.key">
                 <AppIcon :name="item.icon" :size="17" />
-                <span><strong>{{ item.label }}</strong><small>{{ item.description }}</small></span>
+                <span><strong>{{ item.label }}</strong></span>
                 <AppIcon name="chevronRight" :size="14" />
               </button>
             </nav>
@@ -731,14 +738,14 @@
               </section>
 
             </div>
-            <div class="system-parameters-footer"><span>参数修改仅作用于当前设备</span><div><button class="ghost-action" type="button" @click="resetParameterForm">恢复默认</button><button class="primary-action" type="button" @click="openSaveConfirm('parameters')">保存参数</button></div></div>
+            <div class="system-parameters-footer"><div><button class="ghost-action" type="button" @click="resetParameterForm">恢复默认</button><button class="primary-action" type="button" @click="openSaveConfirm('parameters')">保存参数</button></div></div>
             </div>
             </Transition>
           </section>
 
           <section v-else-if="selectedDevice && selectedDeviceSection === 'history'" key="history" class="history-page page-stack" :aria-busy="historyLoading">
             <div class="section-head history-page-head">
-              <div><h2>历史记录</h2><span>{{ selectedDevice.name || selectedDevice.device_id }} · 温湿度历史曲线</span></div>
+              <h2>历史记录</h2>
               <span class="history-record-count"><strong>{{ historyItems.length }}</strong><span>条记录</span></span>
             </div>
             <section class="panel history-query-panel" aria-label="历史数据查询条件">
@@ -773,7 +780,7 @@
               <div class="history-panel-heading history-chart-heading">
                 <div class="history-chart-title">
                   <span class="history-heading-icon"><AppIcon name="chart" :size="17" /></span>
-                  <div><h3>温湿度曲线</h3><span>{{ historyRangeLabel }}</span></div>
+                  <div><h3>温湿度曲线</h3><span v-if="historySortedItems.length">{{ historySampleWindow.start }} 至 {{ historySampleWindow.end }}</span></div>
                 </div>
                 <div class="history-legend" aria-label="曲线图例">
                   <span><i class="history-temp-line"></i>温度 <b>°C</b></span>
@@ -782,8 +789,7 @@
               </div>
               <div v-if="!historyChartItems.length" class="history-state" role="status" aria-live="polite">
                 <span class="history-state-icon"><AppIcon :class="{ 'status-icon-spin': historyLoading }" :name="historyLoading ? 'refresh' : 'database'" :size="21" /></span>
-                <strong>{{ historyLoading ? '正在读取历史数据' : '暂无曲线数据' }}</strong>
-                <span>{{ historyLoading ? '正在查询所选时间范围' : '当前时间范围内没有可用的温湿度采样' }}</span>
+                <strong>{{ historyLoading ? '正在读取历史数据' : historyError ? '历史数据读取失败' : '所选范围暂无采样' }}</strong>
               </div>
               <div v-else class="history-chart-scroll">
               <svg class="history-chart" viewBox="0 0 1000 370" preserveAspectRatio="none" role="img" aria-label="温度与湿度双纵轴历史曲线">
@@ -823,13 +829,12 @@
               <div class="history-panel-heading history-table-heading">
                 <div class="history-chart-title">
                   <span class="history-heading-icon"><AppIcon name="database" :size="17" /></span>
-                  <div><h3>采样明细</h3><span>按采样时间倒序显示最近 50 条</span></div>
+                  <h3>采样明细<span v-if="historySortedItems.length > historyRecentItems.length" class="history-row-limit">（最近 {{ historyRecentItems.length }} 条）</span></h3>
                 </div>
-                <div class="history-sample-window"><span>{{ historySampleWindow.start }}</span><i></i><span>{{ historySampleWindow.end }}</span></div>
               </div>
               <div v-if="historyRecentItems.length" class="history-table-wrap">
                 <table class="history-table">
-                  <thead><tr><th>采样时间</th><th>温度（°C）</th><th>湿度（%RH）</th><th>温度目标（°C）</th><th>湿度目标（%RH）</th><th>运行状态</th></tr></thead>
+                  <thead><tr><th aria-sort="descending">采样时间</th><th>温度（°C）</th><th>湿度（%RH）</th><th>温度目标（°C）</th><th>湿度目标（%RH）</th><th>运行状态</th></tr></thead>
                   <tbody>
                     <tr v-for="item in historyRecentItems" :key="`${item.recorded_at}-${item.device_id}`">
                       <td class="history-time-cell">{{ formatHistoryTime(item.recorded_at) }}</td>
@@ -847,13 +852,12 @@
           </section>
 
           <section v-else-if="selectedDevice" :key="selectedDeviceSection" class="panel empty-panel">
-            <h3>{{ currentDeviceSectionLabel }}</h3>
-            <p>{{ currentDeviceSectionDescription }}</p>
+            <h3>{{ currentDeviceSectionLabel }}尚未接入</h3>
           </section>
 
           <section v-else key="missing-device" class="panel empty-panel">
             <h3>设备暂未找到</h3>
-            <p>请返回实时列表，重新选择一台在线试验箱。</p>
+            <button class="secondary-action" type="button" @click="returnToDashboard">返回设备列表</button>
           </section>
           </Transition>
         </section>
@@ -879,13 +883,8 @@
         </section>
 
         <section v-else :key="activeView" class="page-stack">
-          <div class="section-head">
-            <h2>{{ currentTitle }}</h2>
-            <span>预留模块</span>
-          </div>
           <section class="panel empty-panel">
             <h3>模块待接入</h3>
-            <p>这里将接入历史曲线、试验报告、报警处理、配方管理和权限审批。</p>
           </section>
         </section>
         </Transition>
@@ -981,7 +980,7 @@
                   <circle v-if="point.showPoint" class="program-chart-point" :fill="series.color" :cx="point.x" :cy="point.y" r="3.5"></circle>
                 </template>
               </g>
-              <g v-if="programChartCursor" class="program-chart-cursor-group" aria-live="polite">
+              <g v-if="programChartCursor" class="program-chart-cursor-group">
                 <line class="program-chart-cursor" :x1="programChartCursor.x" y1="28" :x2="programChartCursor.x" y2="322"></line>
                 <circle v-for="series in programPreviewChart.series" :key="`cursor-${series.key}`" class="program-chart-cursor-point" :fill="series.color" :cx="programChartCursor.x" :cy="programChartCursor.values[series.key].y" r="5"></circle>
                 <g :transform="`translate(${programChartCursor.tooltipX}, 40)`">
@@ -994,11 +993,18 @@
               </g>
             </svg>
             <div v-if="programPreviewChart.totalTime > programPreviewChart.windowDuration" class="program-chart-range">
-              <div class="program-chart-range-header"><span>时间范围</span><strong>{{ formatDuration(programPreviewChart.windowStart) }} - {{ formatDuration(programPreviewChart.windowEnd) }}</strong><small>拖动滑块查看更多</small></div>
-              <input v-model.number="programChartScrollStart" class="program-chart-range-slider" type="range" min="0" :max="programPreviewChart.maxScroll" step="1" aria-label="预览时间范围" @input="programChartCursor = null">
+              <div class="program-chart-range-header"><span>时间范围</span><strong>{{ formatDuration(programPreviewChart.windowStart) }} - {{ formatDuration(programPreviewChart.windowEnd) }}</strong></div>
+              <input v-model.number="programChartScrollStart" class="program-chart-range-slider" type="range" min="0" :max="programPreviewChart.maxScroll" step="1" aria-label="预览时间范围" :aria-valuetext="formatDuration(programPreviewChart.windowStart) + ' 至 ' + formatDuration(programPreviewChart.windowEnd)" @input="resetProgramChartInspection">
               <div class="program-chart-range-labels"><span>00:00:00</span><span>{{ formatDuration(programPreviewChart.totalTime) }}</span></div>
             </div>
-            <div class="program-chart-hint">移动或拖动图中的竖线，可查看任意时间点的温度、湿度和气压数据</div>
+            <details class="chart-inspector program-chart-inspector">
+              <summary>查看时间点</summary>
+              <label class="chart-inspector-control">
+                <span>时间点</span>
+                <input type="range" :min="programPreviewChart.windowStart" :max="programPreviewChart.windowEnd" step="1" :value="programInspectTime ?? programPreviewChart.windowStart" :aria-valuetext="programInspectedReading" @focus="inspectProgramTime(programInspectTime ?? programPreviewChart.windowStart)" @input="inspectProgramTime(Number($event.target.value))" />
+              </label>
+              <output aria-live="off">{{ programInspectedReading }}</output>
+            </details>
           </section>
           <section v-else class="program-chart-empty">该程序尚未配置可绘制的步骤数据</section>
         </div>
@@ -1008,7 +1014,6 @@
         <div class="event-dialog-header">
           <div>
             <h3 id="event-dialog-title">{{ eventDialogStepIndex === null ? '选择事件' : `步骤${eventDialogStepIndex + 1}事件` }}</h3>
-            <span>点击按钮启用或关闭对应事件</span>
           </div>
           <button class="event-dialog-close" type="button" title="关闭" aria-label="关闭" @click="cancelEventDialog">
             <AppIcon name="close" :size="17" />
@@ -1059,7 +1064,7 @@
           >
             <span class="run-mode-option-icon"><AppIcon :name="mode.icon" :size="21" /></span>
             <span><strong>{{ mode.label }}</strong></span>
-            <i>{{ runModeSelection === mode.value ? "已选择" : "选择" }}</i>
+            <i v-if="runModeSelection === mode.value" aria-hidden="true">已选择</i>
           </button>
         </div>
         <div class="run-mode-preview" aria-live="polite">
@@ -1085,7 +1090,6 @@
         <div class="notification-modal-header">
           <div>
             <h3 id="notification-modal-title">{{ notificationTitle }}</h3>
-            <span v-if="activeView !== 'device-detail'">{{ notificationSubtitle }}</span>
           </div>
           <button class="notification-modal-close" type="button" title="关闭" aria-label="关闭" @click="isNotificationOpen = false">
             <AppIcon name="close" :size="17" />
@@ -1098,10 +1102,7 @@
         </div>
         <Transition name="settings-tab" mode="out-in" @before-leave="prepareWorkspaceLeave">
         <div v-if="notificationTab === 'operations' || activeView !== 'device-detail'" key="operations" class="notification-list">
-          <div v-if="activeNotifications.length === 0" class="notification-empty">
-            <strong>{{ notificationEmptyTitle }}</strong>
-            <span>{{ notificationEmptyText }}</span>
-          </div>
+          <div v-if="activeNotifications.length === 0" class="notification-empty" role="status"><strong>{{ notificationEmptyTitle }}</strong></div>
           <article v-for="item in activeNotifications" :key="item.id" class="notification-item" :class="item.tone">
             <i aria-hidden="true"></i>
             <div>
@@ -1112,14 +1113,8 @@
           </article>
         </div>
         <div v-else key="alarms" class="alarm-info-list">
-          <div class="alarm-info-summary">
-            <div><span>当前状态</span><strong :class="{ active: selectedDeviceAlarmItems.length > 0 }">{{ selectedDeviceAlarmState }}</strong></div>
-            <small>{{ selectedDeviceAlarmItems.length ? `检测到 ${selectedDeviceAlarmItems.length} 条报警` : "当前设备未上报报警" }}</small>
-          </div>
-          <div v-if="selectedDeviceAlarmItems.length === 0" class="notification-empty">
-            <strong>当前无报警</strong>
-            <span>设备应用层的 status.alarm 暂无报警内容。</span>
-          </div>
+          <div v-if="selectedDeviceAlarmState !== '正常' && !selectedDeviceAlarmItems.includes(selectedDeviceAlarmState)" class="alarm-info-summary"><strong>设备状态：{{ selectedDeviceAlarmState }}</strong></div>
+          <div v-if="selectedDeviceAlarmItems.length === 0" class="notification-empty" role="status"><strong>暂无上报的报警</strong></div>
           <article v-for="(alarm, index) in selectedDeviceAlarmItems" :key="`${alarm}-${index}`" class="notification-item danger">
             <i aria-hidden="true"></i>
             <div>
@@ -1400,6 +1395,8 @@ const trendYScale = ref(1);
 const trendYOffsetRatio = ref(0);
 const isTrendDragging = ref(false);
 const trendHoverRatio = ref(null);
+const trendInspectPercent = ref(100);
+const trendInspectorFocused = ref(false);
 const trendVisibleSeries = ref({ temperature: true, humidity: true });
 const isLayoutEditorOpen = ref(false);
 const isLightOn = ref(true);
@@ -1417,6 +1414,7 @@ const selectedProgramDetail = ref(null);
 const isProgramPreviewOpen = ref(false);
 const programPreview = ref(null);
 const programChartCursor = ref(null);
+const programInspectTime = ref(null);
 const isProgramChartPointerDown = ref(false);
 const programChartScrollStart = ref(0);
 const isProgramEditorOpen = ref(false);
@@ -1490,9 +1488,9 @@ const runModeOptions = [
   { value: "2", label: "程序模式", description: "按已选择的试验程序运行", icon: "play" }
 ];
 const parameterTabs = [
-  { key: "basic", label: "基础信息", description: "设备身份与版本", icon: "settings" },
-  { key: "calibration", label: "测量校正", description: "温湿度测量修正", icon: "sliders" },
-  { key: "pid", label: "PID 设定", description: "温湿度控制参数", icon: "activity" }
+  { key: "basic", label: "基础信息", icon: "settings" },
+  { key: "calibration", label: "测量校正", icon: "sliders" },
+  { key: "pid", label: "PID 设定", icon: "activity" }
 ];
 const calibrationFields = {
   temperature: [
@@ -1635,18 +1633,13 @@ const pilotStatusText = computed(() => {
 const currentDeviceSectionLabel = computed(() => {
   return deviceNavItems.find(item => item.key === selectedDeviceSection.value)?.label || "数据监控";
 });
-const currentDeviceSectionDescription = computed(() => {
-  const descriptionMap = {
-    operation: "这里将用于下发启动、停止、暂停、恢复等操作申请，并等待本机工控端审核确认。",
-    parameters: "这里将展示和维护当前试验箱的设备参数、通讯参数、保护阈值和校准信息。",
-    history: "这里将查询当前试验箱的历史曲线、运行记录、报警记录和试验批次。",
-    faults: "这里将用于查询当前试验箱的故障代码、故障时间、处理状态和维修记录。"
-  };
-  return descriptionMap[selectedDeviceSection.value] || "这里展示当前试验箱的实时温度、湿度、步骤、报警等运行数据。";
-});
 const selectedProgram = computed(() => programs.value.find(item => String(item.pro_no) === operationForm.value.programId) || programs.value[0] || null);
 const programCalculatedTotalTime = computed(() => calculateProgramTotalTime(programDraft.value));
 const programPreviewChart = computed(() => buildProgramPreviewChart(programPreview.value, programChartScrollStart.value));
+const programInspectedReading = computed(() => {
+  const cursor = programCursorAt(programInspectTime.value ?? programPreviewChart.value.windowStart);
+  return cursor ? `${cursor.timeLabel} · 温度 ${cursor.values.temp.label} °C · 湿度 ${cursor.values.humi.label} %RH · 气压 ${cursor.values.pressure.label}` : "";
+});
 const selectedDeviceRunningMode = computed(() => {
   const mode = Number(firstDefined(selectedDevice.value?.run_mode, selectedDevice.value?.mainData?.runMode));
   return runModeOptions.find(item => item.value === String(mode))?.label || "未知";
@@ -1686,6 +1679,15 @@ const trendWindowText = computed(() => {
   return `${(minutes / 60).toFixed(1)} 小时`;
 });
 const trendIsLive = computed(() => Math.abs(trendCenterOffsetMs.value) < 1000);
+const trendInspectedReading = computed(() => {
+  trendRevision.value;
+  const { startMs, endMs } = getTrendTimeRange(trendClockMs.value);
+  const time = startMs + trendInspectPercent.value / 100 * (endMs - startMs);
+  const sample = trendSampleInRange(trendHistory.get(selectedDeviceId.value), time, startMs, endMs);
+  return sample
+    ? `${formatTimeLabel(sample.time)} · 温度 ${formatTrendReading(sample.temp)} °C · 湿度 ${formatTrendReading(sample.hum)} %RH`
+    : `${formatTimeLabel(time)} · 当前时间段暂无采样`;
+});
 const trendConnectionLabel = computed(() => {
   trendRevision.value;
   if (!selectedDevice.value) return "等待设备";
@@ -1718,7 +1720,6 @@ const activeNotifications = computed(() => {
   }
   return deviceNotifications.value;
 });
-const historyRangeLabel = computed(() => `${historyQuery.value.startTime.replace("T", " ")} 至 ${historyQuery.value.endTime.replace("T", " ")}`);
 const historySortedItems = computed(() => historyItems.value
   .map(item => ({ item, time: historyTimestamp(item.recorded_at) }))
   .filter(entry => Number.isFinite(entry.time))
@@ -1727,8 +1728,8 @@ const historyRecentItems = computed(() => historySortedItems.value.slice(-50).re
 const historySampleWindow = computed(() => {
   const items = historySortedItems.value;
   return {
-    start: items.length ? formatHistoryTime(items[0].item.recorded_at) : "--",
-    end: items.length ? formatHistoryTime(items[items.length - 1].item.recorded_at) : "--"
+    start: formatHistoryTime(items[0]?.item.recorded_at),
+    end: formatHistoryTime(items.at(-1)?.item.recorded_at)
   };
 });
 const historyChartItems = computed(() => {
@@ -1805,9 +1806,7 @@ watch(() => props.initialUser, user => {
 const notificationCount = computed(() => activeNotifications.value.length);
 const notificationCountText = computed(() => notificationCount.value > 99 ? "99+" : String(notificationCount.value));
 const notificationTitle = computed(() => activeView.value === "device-detail" ? "操作日志" : "设备运行通知");
-const notificationSubtitle = computed(() => "记录设备启动、停止、断开连接等运行状态变化");
 const notificationEmptyTitle = computed(() => activeView.value === "device-detail" ? "暂无操作记录" : "暂无设备通知");
-const notificationEmptyText = computed(() => activeView.value === "device-detail" ? "当前设备还没有远程控制操作。" : "设备状态变化会显示在这里。");
 
 function averageDelta(currentKey, targetKey) {
   if (!devices.value.length) return "0.0";
@@ -2657,7 +2656,7 @@ function normalizeProgramDetail(program) {
 async function openProgramPreview(proNo) {
   return readProgram(proNo, program => {
     programPreview.value = program;
-    programChartCursor.value = null;
+    resetProgramChartInspection();
     programChartScrollStart.value = 0;
     isProgramPreviewOpen.value = true;
   });
@@ -2665,34 +2664,48 @@ async function openProgramPreview(proNo) {
 
 function closeProgramPreview() {
   isProgramPreviewOpen.value = false;
-  programChartCursor.value = null;
+  resetProgramChartInspection();
   programChartScrollStart.value = 0;
   isProgramChartPointerDown.value = false;
 }
 
 function updateProgramChartCursor(clientX, svg) {
   const chart = programPreviewChart.value;
-  const coordinates = chart.series[0]?.coordinates || [];
-  if (!coordinates.length) return;
-  if (!svg) return;
+  if (!chart.plot || !svg) return;
   const rect = svg.getBoundingClientRect();
   const viewBoxX = ((clientX - rect.left) / Math.max(1, rect.width)) * 900;
   const plotWidth = chart.plot.right - chart.plot.left;
   const cursorX = Math.min(chart.plot.right, Math.max(chart.plot.left, viewBoxX));
   const cursorTime = chart.windowStart + ((cursorX - chart.plot.left) / plotWidth) * chart.windowDuration;
+  programChartCursor.value = programCursorAt(cursorTime);
+}
+
+function inspectProgramTime(time) {
+  programInspectTime.value = time;
+  programChartCursor.value = programCursorAt(time);
+}
+
+function resetProgramChartInspection() {
+  programInspectTime.value = null;
+  programChartCursor.value = null;
+}
+
+function programCursorAt(time) {
+  const chart = programPreviewChart.value;
+  if (!chart.points.length) return null;
+  const cursorTime = Math.min(chart.windowEnd, Math.max(chart.windowStart, time));
+  const x = chart.plot.left + (cursorTime - chart.windowStart) / chart.windowDuration * (chart.plot.right - chart.plot.left);
   let pointIndex = 0;
   chart.points.forEach((candidate, index) => {
     if (candidate.time <= cursorTime) pointIndex = index;
   });
   const point = chart.points[pointIndex];
-  if (!point) return;
   const values = Object.fromEntries(chart.series.map(series => {
     const value = Number(point[series.key]) || 0;
     const y = chart.plot.bottom - ((value - chart.min) / (chart.max - chart.min)) * (chart.plot.bottom - chart.plot.top);
     return [series.key, { y, label: value.toFixed(1) }];
   }));
-  const x = cursorX;
-  programChartCursor.value = {
+  return {
     x,
     timeLabel: formatDuration(cursorTime),
     tooltipX: Math.min(682, Math.max(78, x + 12)),
@@ -3771,8 +3784,7 @@ function renderSelectedTrend(canvas) {
     const padBottom = 36;
     const plotWidth = width - padLeft - padRight;
     const plotHeight = height - padTop - padBottom;
-    const nowMs = Date.now();
-    const { startMs, endMs } = getTrendTimeRange(nowMs);
+    const { startMs, endMs } = getTrendTimeRange(trendClockMs.value);
     const yRanges = getTrendYRanges();
     const buffer = trendHistory.get(selectedDeviceId.value) || { samples: [], startIndex: 0 };
 
@@ -3814,11 +3826,11 @@ function renderSelectedTrend(canvas) {
       ? drawTimeSeries(ctx, buffer, "hum", "#299474", yRanges.hum.min, yRanges.hum.max, startMs, endMs, padLeft, padTop, plotWidth, plotHeight)
       : 0;
 
-    if (trendHoverRatio.value !== null) {
-      const hoverTime = startMs + trendHoverRatio.value * (endMs - startMs);
-      const sample = nearestTrendSample(buffer, hoverTime);
-      if (sample && sample.time >= startMs && sample.time <= endMs) {
-        drawTrendCursor(ctx, sample, trendHoverRatio.value, padLeft, padTop, padRight, plotWidth, plotHeight, width);
+    const cursorRatio = trendHoverRatio.value ?? (trendInspectorFocused.value ? trendInspectPercent.value / 100 : null);
+    if (cursorRatio !== null) {
+      const sample = trendSampleInRange(buffer, startMs + cursorRatio * (endMs - startMs), startMs, endMs);
+      if (sample) {
+        drawTrendCursor(ctx, sample, cursorRatio, padLeft, padTop, padRight, plotWidth, plotHeight, width);
       }
     }
 
@@ -3828,7 +3840,7 @@ function renderSelectedTrend(canvas) {
       ctx.textAlign = "left";
       const hasHistory = buffer.startIndex < buffer.samples.length;
       const message = hasHistory
-        ? "当前时间段没有采样数据，拖动曲线查看历史"
+        ? "当前时间段暂无采样"
         : selectedDevice.value?.online && connectionText.value === "已连接"
           ? "等待设备采样数据"
           : "设备离线，暂无实时采样数据";
@@ -3981,11 +3993,17 @@ function lowerBoundTrendSample(samples, startIndex, time) {
 function nearestTrendSample(buffer, time) {
   const { samples, startIndex } = buffer;
   const index = lowerBoundTrendSample(samples, startIndex, time);
-  const before = samples[index - 1];
+  const before = index > startIndex ? samples[index - 1] : undefined;
   const after = samples[index];
   if (!before) return after;
   if (!after) return before;
   return time - before.time <= after.time - time ? before : after;
+}
+
+function trendSampleInRange(buffer, time, startMs, endMs) {
+  if (!buffer) return null;
+  const sample = nearestTrendSample(buffer, time);
+  return sample && sample.time >= startMs && sample.time <= endMs ? sample : null;
 }
 
 function drawTrendCursor(ctx, sample, ratio, padLeft, padTop, padRight, plotWidth, plotHeight, width) {
@@ -4108,7 +4126,22 @@ function selectTrendWindow(windowMs) {
 }
 
 function returnTrendToLive() {
+  if (trendIsLive.value) return;
   trendCenterOffsetMs.value = 0;
+  trendHoverRatio.value = null;
+  trendClockMs.value = Date.now();
+  drawSelectedTrend();
+}
+
+function setTrendInspectorFocus(focused) {
+  trendInspectorFocused.value = focused;
+  trendHoverRatio.value = null;
+  drawSelectedTrend();
+}
+
+function shiftTrend(fraction) {
+  if (fraction > 0 && trendIsLive.value) return;
+  trendCenterOffsetMs.value = Math.min(0, trendCenterOffsetMs.value + fraction * trendWindowMs.value);
   trendHoverRatio.value = null;
   trendClockMs.value = Date.now();
   drawSelectedTrend();

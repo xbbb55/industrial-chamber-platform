@@ -1,11 +1,7 @@
 <template>
   <section class="hmi-dashboard" aria-label="环境试验箱实时监控仪表盘">
     <header class="hmi-header">
-      <div>
-        <span class="hmi-eyebrow">HARDY TEST CONTROL</span>
-        <h3>试验过程监控</h3>
-      </div>
-      <span class="hmi-live"><i></i>实时采集</span>
+      <h3>试验过程监控</h3>
     </header>
 
     <div class="env-reading-grid">
@@ -127,14 +123,6 @@ const statusItems = computed(() => [
   min-width: 0;
 }
 
-.hmi-eyebrow {
-  display: block;
-  margin-bottom: 3px;
-  color: var(--brand-blue, #263a9b);
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1.2;
-}
 
 .hmi-header h3 {
   margin: 0;
@@ -144,17 +132,7 @@ const statusItems = computed(() => [
   line-height: 1.35;
 }
 
-.hmi-live {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  flex: 0 0 auto;
-  color: #667179;
-  font-size: 12px;
-  font-weight: 600;
-}
 
-.hmi-live i,
 .status-copy strong i {
   width: 7px;
   height: 7px;

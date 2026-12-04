@@ -4,8 +4,8 @@
     <div class="section-head profile-section-head profile-page-head">
       <nav ref="profileTabNav" class="profile-tabs motion-nav" :class="{ 'motion-ready': profileIndicator }" aria-label="个人中心页面">
         <span v-if="profileIndicator" class="motion-selection" :style="profileIndicator" aria-hidden="true"></span>
-        <button data-motion-key="profile" type="button" :class="{ active: activeTab === 'profile' }" @click="selectTab('profile')">个人中心</button>
-        <button data-motion-key="logs" type="button" :class="{ active: activeTab === 'logs' }" @click="selectTab('logs')">操作日志</button>
+        <button data-motion-key="profile" type="button" :class="{ active: activeTab === 'profile' }" :aria-current="activeTab === 'profile' ? 'page' : undefined" @click="selectTab('profile')">个人中心</button>
+        <button data-motion-key="logs" type="button" :class="{ active: activeTab === 'logs' }" :aria-current="activeTab === 'logs' ? 'page' : undefined" @click="selectTab('logs')">操作日志</button>
       </nav>
       <button class="profile-back-button" type="button" @click="emit('back')">
         <AppIcon name="gauge" :size="16" />
@@ -21,9 +21,7 @@
         <div class="profile-identity">
           <div class="profile-name-row">
             <h3>{{ user.display_name }}</h3>
-            <span class="profile-status"><i></i>在线</span>
           </div>
-          <p>{{ user.role_label }}<span aria-hidden="true"> · </span>账户 {{ user.username }}</p>
         </div>
       </div>
       <div class="profile-session-meta"><span>当前时间</span><time>{{ currentTime }}</time></div>
@@ -50,13 +48,8 @@
         </div>
         <div class="security-item security-item-primary">
           <AppIcon name="key" :size="17" />
-          <div><strong>登录密码</strong><span>更新后将退出当前账户并要求重新登录</span></div>
-          <button type="button" @click="openPasswordDialog">修改</button>
-        </div>
-        <div class="security-item">
-          <AppIcon name="shield" :size="17" />
-          <div><strong>权限组</strong><span>权限在登录后按权限组统一生效</span></div>
-          <strong class="role-value">{{ user.role_label }}</strong>
+          <div><strong>登录密码</strong></div>
+          <button type="button" @click="openPasswordDialog">修改密码</button>
         </div>
       </section>
     </div>
@@ -72,18 +65,18 @@
         </button>
         </div>
       </div>
-      <p class="profile-role-note">当前管理员、工程师与销售拥有相同业务权限。</p>
+      <p id="profile-role-note" class="profile-role-note">各权限组的业务权限相同。</p>
       <p v-if="usersError" class="profile-error" role="alert">{{ usersError }}</p>
       <div v-if="users.length" class="user-list" role="table" aria-label="用户列表">
-        <div class="user-list-head" role="row"><span>用户</span><span>账户名</span><span>权限组</span><span>操作</span></div>
+        <div class="user-list-head" role="row"><span role="columnheader">用户</span><span role="columnheader">账户名</span><span role="columnheader">权限组</span><span role="columnheader">操作</span></div>
         <div v-for="account in users" :key="account.username" class="user-list-row" role="row">
-          <div><strong>{{ account.display_name }}</strong><small>{{ account.username === user.username ? '当前账户' : '平台用户' }}</small></div>
-          <span class="user-login-name">{{ account.username }}</span>
-          <label class="role-select"><span class="sr-only">{{ account.display_name }} 的权限组</span><select v-model="account.role" :disabled="updatingUsername === account.username"><option v-for="role in roles" :key="role.value" :value="role.value">{{ role.label }}</option></select></label>
-          <button class="user-save-button" type="button" :disabled="updatingUsername === account.username" @click="saveRole(account)">{{ updatingUsername === account.username ? '保存中' : '保存' }}</button>
+          <div role="cell"><strong>{{ account.display_name }}</strong><small v-if="account.username === user.username">当前账户</small></div>
+          <span class="user-login-name" role="cell">{{ account.username }}</span>
+          <div role="cell" class="role-select"><select v-model="account.role" :aria-label="account.display_name + ' 的权限组'" aria-describedby="profile-role-note" :disabled="updatingUsername === account.username"><option v-for="role in roles" :key="role.value" :value="role.value">{{ role.label }}</option></select></div>
+          <div role="cell"><button class="user-save-button" type="button" :aria-label="(updatingUsername === account.username ? '正在保存 ' : '保存 ') + account.display_name + ' 的权限组'" :disabled="updatingUsername === account.username" @click="saveRole(account)">{{ updatingUsername === account.username ? '保存中' : '保存' }}</button></div>
         </div>
       </div>
-      <div v-else-if="!usersLoading" class="profile-loading">暂无账户，可使用“新增用户”创建。</div>
+      <div v-else-if="!usersLoading && !usersError" class="profile-loading" role="status">暂无账户</div>
     </section>
 
     <div class="profile-logout-row">
@@ -96,7 +89,7 @@
 
     <section v-else key="logs" class="panel operation-log-panel" aria-labelledby="operation-log-title">
       <div class="panel-title operation-log-title">
-        <div><h3 id="operation-log-title">操作日志</h3><span>账户登录、设备控制与参数修改记录</span></div>
+        <h3 id="operation-log-title">操作日志</h3>
         <button class="profile-secondary-button" type="button" :disabled="logsLoading" @click="loadOperationLogs(1)">刷新</button>
       </div>
 
@@ -125,7 +118,7 @@
           </div>
         </div>
       </div>
-      <div v-else-if="!logsLoading" class="profile-loading operation-log-state">当前筛选条件下暂无操作日志。</div>
+      <div v-else-if="!logsLoading && !logsError" class="profile-loading operation-log-state" role="status">暂无符合条件的日志</div>
 
       <footer class="operation-log-pagination">
         <span>共 {{ logsTotal }} 条，第 {{ logsPage }} / {{ logsTotalPages }} 页</span>
@@ -136,12 +129,12 @@
   </section>
 
   <MotionDialog :open="isPasswordDialogOpen" backdrop-class="profile-modal-backdrop" panel-class="profile-dialog-shell" labelledby="password-modal-title" @close="closePasswordDialog">
-    <form class="profile-modal" aria-labelledby="password-modal-title" @submit.prevent="changePassword">
-      <div class="profile-modal-header"><div><h3 id="password-modal-title">修改登录密码</h3><span>新密码必须至少为 5 位数字。</span></div><button type="button" aria-label="关闭" @click="closePasswordDialog"><AppIcon name="close" :size="17" /></button></div>
+    <form class="profile-modal" aria-labelledby="password-modal-title" aria-describedby="profile-password-effect" @submit.prevent="changePassword">
+      <div class="profile-modal-header"><div><h3 id="password-modal-title">修改登录密码</h3><span id="profile-password-effect">修改后需重新登录</span></div><button type="button" aria-label="关闭" @click="closePasswordDialog"><AppIcon name="close" :size="17" /></button></div>
       <div class="profile-form-fields">
         <label>当前密码<input v-model="passwordForm.current_password" type="password" autocomplete="current-password" data-dialog-autofocus required /></label>
-        <label>新密码<input v-model="passwordForm.new_password" type="password" inputmode="numeric" pattern="[0-9]{5,}" autocomplete="new-password" required /></label>
-        <label>确认新密码<input v-model="passwordForm.confirm_password" type="password" inputmode="numeric" pattern="[0-9]{5,}" autocomplete="new-password" required /></label>
+        <div class="profile-password-field"><label for="profile-new-password">新密码</label><input id="profile-new-password" v-model="passwordForm.new_password" type="password" inputmode="numeric" pattern="[0-9]{5,}" autocomplete="new-password" aria-describedby="profile-password-rule" required /><small id="profile-password-rule">至少 5 位数字</small></div>
+        <label>确认新密码<input v-model="passwordForm.confirm_password" aria-describedby="profile-password-rule" type="password" inputmode="numeric" pattern="[0-9]{5,}" autocomplete="new-password" required /></label>
       </div>
       <p v-if="passwordError" class="profile-error" role="alert">{{ passwordError }}</p>
       <p v-if="passwordSuccess" class="profile-success" role="status">{{ passwordSuccess }}</p>
@@ -151,13 +144,14 @@
 
   <MotionDialog :open="isCreateUserDialogOpen" backdrop-class="profile-modal-backdrop" panel-class="profile-dialog-shell" labelledby="create-user-modal-title" @close="closeCreateUserDialog">
     <form class="profile-modal" aria-labelledby="create-user-modal-title" @submit.prevent="createUser">
-      <div class="profile-modal-header"><div><h3 id="create-user-modal-title">新增用户</h3><span>初始密码必须至少为 5 位数字。</span></div><button type="button" aria-label="关闭" @click="closeCreateUserDialog"><AppIcon name="close" :size="17" /></button></div>
+      <div class="profile-modal-header"><div><h3 id="create-user-modal-title">新增用户</h3></div><button type="button" aria-label="关闭" @click="closeCreateUserDialog"><AppIcon name="close" :size="17" /></button></div>
       <div class="profile-form-fields">
         <label>姓名<input v-model.trim="newUserForm.display_name" autocomplete="name" data-dialog-autofocus required /></label>
         <label>账户名<input v-model.trim="newUserForm.username" autocomplete="username" pattern="[A-Za-z0-9_.-]+" required /></label>
-        <label>初始密码<input v-model="newUserForm.password" type="password" inputmode="numeric" pattern="[0-9]{5,}" autocomplete="new-password" required /></label>
-        <label>权限组<select v-model="newUserForm.role"><option v-for="role in roles" :key="role.value" :value="role.value">{{ role.label }}</option></select></label>
+        <div class="profile-password-field"><label for="profile-initial-password">初始密码</label><input id="profile-initial-password" v-model="newUserForm.password" type="password" inputmode="numeric" pattern="[0-9]{5,}" autocomplete="new-password" aria-describedby="profile-initial-password-rule" required /><small id="profile-initial-password-rule">至少 5 位数字</small></div>
+        <label>权限组<select v-model="newUserForm.role" aria-describedby="profile-create-role-note"><option v-for="role in roles" :key="role.value" :value="role.value">{{ role.label }}</option></select></label>
       </div>
+      <small id="profile-create-role-note" class="profile-create-role-note">各权限组的业务权限相同。</small>
       <p v-if="createUserError" class="profile-error" role="alert">{{ createUserError }}</p>
       <div class="profile-modal-footer"><button class="profile-secondary-button" type="button" :disabled="creatingUser" @click="closeCreateUserDialog">取消</button><button class="profile-primary-button" type="submit" :disabled="creatingUser">{{ creatingUser ? '创建中…' : '创建用户' }}</button></div>
     </form>
@@ -504,6 +498,9 @@ watch(canManageUsers, allowed => {
 .profile-modal-header button:hover { border-color: rgba(42, 164, 239, .44); color: #e6f8ff; }
 .profile-form-fields { display: grid; gap: 13px; padding: 18px; }
 .profile-form-fields label { display: grid; gap: 7px; color: #b9d8e6; font-size: 12px; font-weight: 700; }
+.profile-password-field { display: grid; gap: 7px; }
+.profile-password-field small, .profile-create-role-note { color: var(--system-ink-soft); font-size: 12px; }
+.profile-create-role-note { display: block; padding: 0 18px 8px; }
 .profile-form-fields input, .profile-form-fields select { min-height: 38px; padding: 8px 10px; font: inherit; font-weight: 400; }
 .profile-modal .profile-error, .profile-modal .profile-success { padding: 0 18px; }
 .profile-modal-footer { justify-content: flex-end; margin-top: 4px; border-top: 1px solid rgba(42, 164, 239, .18); background: rgba(4, 24, 42, .5); }
