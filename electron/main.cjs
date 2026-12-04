@@ -16,6 +16,7 @@ const DESKTOP_WINDOW_CSS = `
   }
   #app { border-radius: 20px; overflow: hidden; }
   .app-shell:has(.sidebar) .topbar,
+  .app-shell:has(.sidebar) .sidebar .brand,
   .login-page .login-aside { -webkit-app-region: drag; }
   .app-shell:has(.sidebar) .topbar :is(button, a, input, [role="button"]),
   .login-page .login-panel,
@@ -25,6 +26,10 @@ const DESKTOP_WINDOW_CSS = `
 `;
 let backend = null;
 let mainWindow = null;
+// BrowserWindow pins the minimum size to the window size whenever a transparent
+// frameless window loses its resizable style, so the design minimum is kept here
+// and restored before every programmatic resize.
+const designMinimum = { width: 1100, height: 720 };
 
 function resourcePath(...parts) {
   return path.join(app.isPackaged ? process.resourcesPath : path.resolve(__dirname, ".."), ...parts);
@@ -108,6 +113,8 @@ async function createWindow() {
   await waitForBackend(port);
   session.defaultSession.setPermissionRequestHandler((_webContents, _permission, callback) => callback(false));
   const { x: areaX, y: areaY, width: areaWidth, height: areaHeight } = screen.getPrimaryDisplay().workArea;
+  designMinimum.width = Math.min(designMinimum.width, areaWidth);
+  designMinimum.height = Math.min(designMinimum.height, areaHeight);
   const width = Math.min(1280, areaWidth);
   const height = Math.min(960, areaHeight);
   mainWindow = new BrowserWindow({
@@ -115,11 +122,12 @@ async function createWindow() {
     y: areaY + Math.floor((areaHeight - height) / 2),
     width,
     height,
-    minWidth: Math.min(1100, areaWidth),
-    minHeight: Math.min(720, areaHeight),
+    minWidth: designMinimum.width,
+    minHeight: designMinimum.height,
     show: false,
     frame: false,
     transparent: true,
+    resizable: true,
     backgroundColor: "#00000000",
     autoHideMenuBar: true,
     webPreferences: {
@@ -129,6 +137,11 @@ async function createWindow() {
       sandbox: true,
     },
   });
+  // Electron forces transparent frameless windows to be non-resizable, which also
+  // makes setBounds() a no-op on Windows. Re-enable resizing so the renderer's
+  // eight-direction resize frame can drive the window size.
+  mainWindow.setResizable(true);
+  mainWindow.once("show", () => mainWindow?.setResizable(true));
   mainWindow.on("enter-full-screen", () => {
     mainWindow?.webContents.send("window:fullscreen-changed", true);
   });
@@ -159,6 +172,28 @@ ipcMain.handle("window:is-fullscreen", (event) => {
 });
 ipcMain.handle("window:close", (event) => {
   BrowserWindow.fromWebContents(event.sender)?.close();
+});
+// Frameless transparent windows have no native resize border on Windows, so the
+// renderer drives an explicit eight-direction resize frame through these handlers.
+ipcMain.handle("window:get-bounds", (event) => {
+  return BrowserWindow.fromWebContents(event.sender)?.getBounds() ?? null;
+});
+ipcMain.handle("window:set-bounds", (event, bounds) => {
+  const window = BrowserWindow.fromWebContents(event.sender);
+  if (!window || !bounds) return null;
+  // A transparent frameless window silently reverts to a fixed size after every
+  // geometry change: Electron then pins the minimum size to the current size, so
+  // later setBounds calls are clamped and the window stops following the pointer.
+  // Re-assert resizability and restore the real minimum before each resize.
+  if (!window.isResizable()) window.setResizable(true);
+  window.setMinimumSize(designMinimum.width, designMinimum.height);
+  window.setBounds({
+    x: Math.round(bounds.x),
+    y: Math.round(bounds.y),
+    width: Math.max(designMinimum.width, Math.round(bounds.width)),
+    height: Math.max(designMinimum.height, Math.round(bounds.height)),
+  });
+  return window.getBounds();
 });
 
 function stopBackend() {

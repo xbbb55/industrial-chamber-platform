@@ -11,4 +11,6 @@ contextBridge.exposeInMainWorld("desktopWindow", {
     return () => ipcRenderer.removeListener("window:fullscreen-changed", listener);
   },
   close: () => ipcRenderer.invoke("window:close"),
+  getBounds: () => ipcRenderer.invoke("window:get-bounds"),
+  setBounds: (bounds) => ipcRenderer.invoke("window:set-bounds", bounds),
 });

@@ -4,12 +4,14 @@
     <DashboardApp v-else key="dashboard" :initial-user="currentUser" @logout="handleLogout" />
   </Transition>
   <VirtualKeyboard v-if="isDesktop" :key="authenticated" />
+  <DesktopResizeFrame />
 </template>
 
 <script setup>
 import { ref } from "vue";
 import DashboardApp from "./DashboardApp.vue";
 import LoginView from "./LoginView.vue";
+import DesktopResizeFrame from "./components/DesktopResizeFrame.vue";
 import VirtualKeyboard from "./components/VirtualKeyboard.vue";
 
 const isDesktop = Boolean(window.desktopWindow);
