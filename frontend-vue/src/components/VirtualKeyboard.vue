@@ -260,6 +260,14 @@ onUnmounted(() => {
 <style scoped>
 .virtual-keyboard {
   --key-gap: 6px;
+  /* Raised key face: light bevel on top, shaded edge at the bottom. */
+  --key-edge: #bcc7cf;
+  --key-edge-strong: #9baab4;
+  --key-face: linear-gradient(180deg, #ffffff 0%, #e7edf1 100%);
+  --key-face-hover: linear-gradient(180deg, #ffffff 0%, #eff4f7 100%);
+  --key-face-active: linear-gradient(180deg, #dde5ea 0%, #d5dfe6 100%);
+  --key-lift: inset 0 1px 0 #ffffff, inset 0 -2px 0 rgba(32, 35, 38, .05), 0 1px 2px rgba(32, 35, 38, .20), 0 3px 6px rgba(32, 35, 38, .10);
+  --key-press: inset 0 2px 5px rgba(32, 35, 38, .22);
   position: fixed;
   -webkit-app-region: no-drag;
   z-index: 20000;
@@ -269,8 +277,8 @@ onUnmounted(() => {
   max-height: calc(100vh - 24px);
   border: 1px solid var(--system-line-strong);
   border-radius: var(--system-radius);
-  background: #eef1f3;
-  box-shadow: 0 2px 5px #20232612, 0 14px 36px #20232630;
+  background: linear-gradient(180deg, #f4f6f8 0%, #e9eef1 100%);
+  box-shadow: inset 0 1px 0 #ffffff, 0 2px 5px #20232612, 0 14px 36px #20232630;
   color: var(--system-ink);
   user-select: none;
 }
@@ -295,59 +303,97 @@ onUnmounted(() => {
   min-width: 0;
   min-height: 34px;
   overflow: hidden;
-  padding: 5px 10px;
-  border: 1px solid var(--system-line);
+  padding: 5px 12px;
+  border: 1px solid #c2ccd3;
   border-radius: 8px;
-  background: var(--system-surface-strong);
+  background: #f7f9fa;
+  box-shadow: inset 0 1px 2px rgba(32, 35, 38, .10);
   text-align: right;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 17px;
-  font-weight: 600;
+  font-size: 18px;
+  font-weight: 700;
   line-height: 22px;
+  letter-spacing: .01em;
   font-variant-numeric: tabular-nums;
 }
 .virtual-keyboard button {
   display: grid;
   place-items: center;
   min-width: 0;
-  height: 42px;
+  height: 43px;
   padding: 0;
-  border: 1px solid var(--system-line);
-  border-bottom-color: var(--system-line-strong);
-  border-radius: 8px;
-  background: #fff;
-  color: inherit;
+  border: 1px solid var(--key-edge);
+  border-bottom-color: var(--key-edge-strong);
+  border-radius: 9px;
+  background: var(--key-face);
+  color: #171b1f;
   font-family: inherit;
-  font-size: 17px;
-  font-weight: 600;
+  font-size: 18px;
+  font-weight: 700;
   line-height: 1;
-  box-shadow: 0 1px 1px #20232612;
+  letter-spacing: .01em;
+  box-shadow: var(--key-lift);
   cursor: pointer;
   touch-action: manipulation;
+  transition: box-shadow .12s ease, border-color .12s ease, transform .06s ease;
 }
-.virtual-keyboard button:hover:not(:disabled) { background: #f8fafb; border-color: var(--system-line-strong); }
-.virtual-keyboard button:active:not(:disabled) { background: #dce3e7; box-shadow: inset 0 1px 2px #20232618; }
-.virtual-keyboard button:focus-visible { outline: 2px solid var(--system-ink-soft); outline-offset: -3px; }
-.virtual-keyboard button:disabled { background: #e8ecef; color: #626d76; cursor: default; box-shadow: none; }
+.virtual-keyboard button:hover:not(:disabled) {
+  background: var(--key-face-hover);
+  border-color: #aab7c0;
+  border-bottom-color: var(--key-edge-strong);
+  box-shadow: inset 0 1px 0 #ffffff, inset 0 -2px 0 rgba(32, 35, 38, .04), 0 2px 3px rgba(32, 35, 38, .22), 0 4px 8px rgba(32, 35, 38, .11);
+}
+.virtual-keyboard button:active:not(:disabled) {
+  background: var(--key-face-active);
+  border-color: #b1bcc4;
+  box-shadow: var(--key-press);
+  transform: translateY(1px);
+}
+.virtual-keyboard button:focus-visible { outline: 2px solid #5aa9d1; outline-offset: -3px; }
+.virtual-keyboard button:disabled { background: #e7ecef; border-color: #d5dce1; color: #6a747c; cursor: default; box-shadow: none; }
 .virtual-keyboard .keyboard-icon { justify-self: end; width: 34px; height: 32px; border-color: transparent; background: transparent; color: var(--system-ink-soft); box-shadow: none; }
+.virtual-keyboard .keyboard-icon:hover:not(:disabled) { border-color: rgba(32, 35, 38, .12); background: rgba(255, 255, 255, .72); box-shadow: none; }
+.virtual-keyboard .keyboard-icon:active:not(:disabled) { background: rgba(32, 35, 38, .09); box-shadow: none; transform: none; }
 .letter-row, .keyboard-actions { display: flex; justify-content: center; gap: var(--key-gap); }
 .letter-row button { flex: 0 0 calc((100% - 9 * var(--key-gap)) / 10); }
 .keyboard-actions button { flex: 1 1 0; }
 .keyboard-actions .keyboard-space { flex: 4 1 0; }
 .number-keys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--key-gap); }
-.number-keys button { height: 43px; font-size: 20px; font-variant-numeric: tabular-nums; }
-.virtual-keyboard .keyboard-function { background: #e1e6ea; color: var(--system-ink-soft); }
-.virtual-keyboard .keyboard-compact-label { font-size: 13px; font-weight: 700; }
-.virtual-keyboard button[aria-pressed="true"]:not(:disabled) { border-color: #87949e; background: #cbd5dc; color: var(--system-ink); }
-.virtual-keyboard .keyboard-done { background: #202326; border-color: #202326; color: #fff; }
-.virtual-keyboard .keyboard-done:hover:not(:disabled) { background: #393f43; }
-.virtual-keyboard .keyboard-done:active:not(:disabled) { background: #101214; }
+.number-keys button { height: 46px; font-size: 22px; font-weight: 600; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+.virtual-keyboard .keyboard-function {
+  background: linear-gradient(180deg, #e9eff3 0%, #d5dee4 100%);
+  border-color: #b6c1c9;
+  border-bottom-color: #96a4ae;
+  color: var(--system-ink-soft);
+}
+.virtual-keyboard .keyboard-function:hover:not(:disabled) { background: linear-gradient(180deg, #f5f8fa 0%, #e6ecef 100%); }
+.virtual-keyboard .keyboard-function:active:not(:disabled) { background: linear-gradient(180deg, #d9e1e7 0%, #d0dae1 100%); }
+.virtual-keyboard .keyboard-compact-label { font-size: 14px; font-weight: 700; }
+.virtual-keyboard button[aria-pressed="true"]:not(:disabled) {
+  border-color: #94a1aa;
+  background: linear-gradient(180deg, #ccd6dd 0%, #bfcad2 100%);
+  box-shadow: inset 0 2px 3px rgba(32, 35, 38, .18);
+  color: var(--system-ink);
+}
+.virtual-keyboard .keyboard-done {
+  background: linear-gradient(180deg, #2a3034 0%, #1b1f22 100%);
+  border-color: #14171a;
+  border-bottom-color: #0b0d0f;
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 2px 4px rgba(16, 18, 20, .32);
+}
+.virtual-keyboard .keyboard-done:hover:not(:disabled) { background: linear-gradient(180deg, #353b40 0%, #23282c 100%); }
+.virtual-keyboard .keyboard-done:active:not(:disabled) {
+  background: linear-gradient(180deg, #15181a 0%, #0f1214 100%);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, .45);
+}
 .virtual-keyboard .keyboard-done:focus-visible { outline-color: #fff; }
 
 @media (max-width: 560px) {
   .virtual-keyboard { --key-gap: 4px; }
   .keyboard-body { padding: 7px; }
-  .letter-row button, .keyboard-actions button { height: 36px; }
+  .letter-row button, .keyboard-actions button { height: 36px; font-size: 16px; }
+  .number-keys button { height: 42px; font-size: 20px; }
 }
 </style>
