@@ -86,10 +86,10 @@ function clampOnBlur() {
 
 <style scoped>
 .numeric-slider { display: grid; grid-template-columns: 76px 44px minmax(60px, 1fr); align-items: center; gap: 6px; min-width: 0; width: 100%; }
-.numeric-slider .numeric-slider-value { box-sizing: border-box; width: 100%; min-width: 0; height: 38px; min-height: 38px; padding: 6px; border: 1px solid rgba(98, 108, 118, .22); border-radius: 8px; background: #fff; color: #24292e; font: 700 14px "Roboto Mono", Consolas, monospace; text-align: center; appearance: textfield; box-shadow: none; }
+.numeric-slider .numeric-slider-value { box-sizing: border-box; width: 100%; min-width: 0; height: 38px; min-height: 38px; padding: 6px; border: 1px solid rgba(98, 108, 118, .22); border-radius: 8px; background: #fff; color: #24292e; font-family: var(--ui-font-family); font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 0; text-align: center; appearance: textfield; box-shadow: none; }
 .numeric-slider .numeric-slider-value::-webkit-inner-spin-button, .numeric-slider .numeric-slider-value::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .numeric-slider .numeric-slider-value:focus-visible { outline: 2px solid #3e626e; outline-offset: 2px; }
-.numeric-slider .numeric-slider-unit { color: #69737c; font: 600 12px "Roboto Mono", Consolas, monospace; white-space: nowrap; }
+.numeric-slider .numeric-slider-unit { color: #69737c; font-family: var(--ui-font-family); font-size: 12px; font-weight: 600; white-space: nowrap; }
 .numeric-slider .numeric-slider-range { display: block; box-sizing: border-box; width: 100%; min-width: 0; height: 30px; min-height: 30px; margin: 0; padding: 0 8px; border: 0; border-radius: 999px; appearance: none; background: linear-gradient(90deg, var(--range-start) 0%, var(--range-end) var(--range-progress), #d8dee2 var(--range-progress), #d8dee2 100%); box-shadow: inset 0 1px 3px rgba(31, 42, 50, .18); cursor: pointer; }
 .numeric-slider .numeric-slider-range::-webkit-slider-thumb { width: 20px; height: 20px; border: 2px solid #fff; border-radius: 50%; appearance: none; background: #fff; box-shadow: 0 1px 3px rgba(22, 30, 38, .2); }
 .numeric-slider .numeric-slider-range::-moz-range-thumb { width: 16px; height: 16px; border: 2px solid #fff; border-radius: 50%; background: #fff; }
@@ -98,7 +98,7 @@ function clampOnBlur() {
 .numeric-slider-compact { grid-template-columns: 64px 44px minmax(56px, 1fr); gap: 5px; }
 .numeric-slider-no-range { grid-template-columns: 76px 44px; width: max-content; max-width: 100%; }
 .numeric-slider-compact.numeric-slider-no-range { grid-template-columns: 64px 44px; }
-.numeric-slider-compact .numeric-slider-value { height: 34px; min-height: 34px; padding: 4px; font-size: 12px; }
+.numeric-slider-compact .numeric-slider-value { height: 34px; min-height: 34px; padding: 4px; font-size: 14px; }
 .numeric-slider-compact .numeric-slider-unit { font-size: 10px; }
 .numeric-slider-compact .numeric-slider-range { height: 24px; min-height: 24px; padding: 0 6px; }
 .numeric-slider-compact .numeric-slider-range::-webkit-slider-thumb { width: 17px; height: 17px; }

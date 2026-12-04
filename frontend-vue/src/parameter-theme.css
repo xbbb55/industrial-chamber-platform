@@ -681,7 +681,11 @@
   background: #fff;
   color: #24292e;
   box-shadow: none;
-  font: 700 14px "Roboto Mono", Consolas, monospace;
+  font-family: var(--ui-font-family);
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
   text-align: center;
   appearance: textfield;
 }
@@ -695,7 +699,9 @@
 .app-shell:not(:has(.monitor-layout)) .numeric-slider .numeric-slider-unit {
   min-width: 0;
   color: #69737c;
-  font: 600 12px "Roboto Mono", Consolas, monospace;
+  font-family: var(--ui-font-family);
+  font-size: 12px;
+  font-weight: 600;
   white-space: nowrap;
 }
 

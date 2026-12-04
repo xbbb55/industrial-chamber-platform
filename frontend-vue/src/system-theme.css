@@ -2678,7 +2678,11 @@ body {
   border-radius: 8px;
   background: #fff;
   color: var(--system-ink);
-  font: 700 16px "Roboto Mono", Consolas, monospace;
+  font-family: var(--ui-font-family);
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
   text-align: center;
   -moz-appearance: textfield;
   appearance: textfield;
@@ -2693,7 +2697,9 @@ body {
 .app-shell:not(:has(.monitor-layout)) .operation-settings .setpoint-number-entry b {
   min-width: 0;
   color: var(--system-ink-soft);
-  font: 600 12px "Roboto Mono", Consolas, monospace;
+  font-family: var(--ui-font-family);
+  font-size: 12px;
+  font-weight: 600;
   white-space: nowrap;
   text-align: left;
 }
